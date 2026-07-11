@@ -39,10 +39,26 @@ class RobotClient:
         except Exception as exc:
             raise RobotConnectionError(f"Robot unreachable: {exc}") from exc
 
+
+# Move Endpoint
     async def move(self, x: int, y: int) -> dict[str, Any]:
         """Send a move command to the robot."""
-        raise NotImplementedError("Move command not implemented yet")  # TODO: implement this method
-
+        #raise NotImplementedError("Move command not implemented yet")  # TODO: implement this method
+        try:
+            async with httpx.AsyncClient() as client:
+                payload = {"x": x, "y": y}
+                logger.debug(f"Sending move payload: {payload}")
+                response = await client.post(
+                    f"{self._base}/api/move", json=payload, timeout=5.0
+                )
+                response.raise_for_status()
+                return response.json()
+        except Exception as exc:
+            raise RobotConnectionError(
+                f"Failed to move robot to ({x}, {y}): {exc}"
+            ) from exc
+        
+        
     async def reset(self) -> dict[str, Any]:
         """Reset the robot simulation."""
         raise NotImplementedError("Reset command not implemented yet")  # TODO: implement this method
