@@ -212,3 +212,36 @@ async def get_status():
 #             await asyncio.sleep(0.5)   # push an update every 500 ms
 #     except WebSocketDisconnect:
 #         logger.info("Telemetry client disconnected")
+
+# Move Endpoint
+
+from pydantic import BaseModel
+
+class MovePayload(BaseModel):
+    x: int
+    y: int
+
+@app.post("/api/move")
+async def move(payload: MovePayload):
+    """Send the robot to position (x, y)."""
+
+    # Validate coordinates
+    if payload.x < 0 or payload.x > 20 or payload.y < 0 or payload.y > 20:
+        return {"error": "Coordinates must be within the 20x20 grid"}
+
+    try:
+        return await robot.move(payload.x, payload.y)
+    except RobotConnectionError as exc:
+        logger.warning("Move command failed: %s", exc)
+        return {"error": str(exc)}
+
+
+# Reset Endpoint
+@app.post("/api/reset")
+async def reset():
+    """Reset the robot."""
+    try:
+        return await robot.reset()
+    except RobotConnectionError as exc:
+        logger.warning("Reset failed: %s", exc)
+        return {"error": str(exc)}
