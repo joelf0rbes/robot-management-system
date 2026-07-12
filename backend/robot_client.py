@@ -58,11 +58,21 @@ class RobotClient:
                 f"Failed to move robot to ({x}, {y}): {exc}"
             ) from exc
         
-        
+# Reset Endpoint        
     async def reset(self) -> dict[str, Any]:
         """Reset the robot simulation."""
-        raise NotImplementedError("Reset command not implemented yet")  # TODO: implement this method
-    
+        #raise NotImplementedError("Reset command not implemented yet")  # TODO: implement this method
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    f"{self._base}/api/reset",
+                    timeout=5.0,
+                )
+                response.raise_for_status()
+                return response.json()
+        except Exception as exc:
+            raise RobotConnectionError(f"Reset failed: {exc}") from exc
+
     # TODO: add get_map(), get_sensors(), etc. as needed
 
 
