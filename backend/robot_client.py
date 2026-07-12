@@ -68,6 +68,7 @@ class RobotClient:
                     raise RobotConnectionError(
                         f"Failed to move robot to ({x}, {y}): {exc}"
                     ) from exc
+                
 
 
 # Reset Endpoint        
