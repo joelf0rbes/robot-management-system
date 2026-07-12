@@ -42,11 +42,10 @@ class RobotClient:
             raise RobotConnectionError(f"Robot unreachable: {exc}") from exc
 
 
-
 # Move Endpoint
     async def move(self, x: int, y: int) -> dict[str, Any]:
         """Send a move command to the robot."""
-        #raise NotImplementedError("Move command not implemented yet")  # TODO: implement this method
+        # raise NotImplementedError("Move command not implemented yet")  # TODO: implement this method
         max_retries = 3
         delay = 1  # Initial delay in seconds
 
@@ -69,11 +68,12 @@ class RobotClient:
                     raise RobotConnectionError(
                         f"Failed to move robot to ({x}, {y}): {exc}"
                     ) from exc
-        
+
+
 # Reset Endpoint        
     async def reset(self) -> dict[str, Any]:
         """Reset the robot simulation."""
-        #raise NotImplementedError("Reset command not implemented yet")  # TODO: implement this method
+        # raise NotImplementedError("Reset command not implemented yet")  # TODO: implement this method
         max_retries = 3
         delay = 1  # Initial delay in seconds
 
