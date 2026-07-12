@@ -14,6 +14,8 @@ from typing import Any
 
 import httpx
 
+import asyncio
+
 ROBOT_API_URL = os.getenv("ROBOT_API_URL", "http://localhost:5000")
 
 logger = logging.getLogger(__name__)
@@ -44,34 +46,55 @@ class RobotClient:
     async def move(self, x: int, y: int) -> dict[str, Any]:
         """Send a move command to the robot."""
         #raise NotImplementedError("Move command not implemented yet")  # TODO: implement this method
-        try:
-            async with httpx.AsyncClient() as client:
-                payload = {"x": x, "y": y}
-                logger.debug(f"Sending move payload: {payload}")
-                response = await client.post(
-                    f"{self._base}/api/move", json=payload, timeout=5.0
-                )
-                response.raise_for_status()
-                return response.json()
-        except Exception as exc:
-            raise RobotConnectionError(
-                f"Failed to move robot to ({x}, {y}): {exc}"
-            ) from exc
+        max_retries = 3
+        delay = 1  # Initial delay in seconds
+
+        for attempt in range(max_retries):
+            try:
+                async with httpx.AsyncClient() as client:
+                    payload = {"x": x, "y": y}
+                    logger.debug(f"Sending move payload: {payload}")
+                    response = await client.post(
+                        f"{self._base}/api/move", json=payload, timeout=5.0
+                    )
+                    response.raise_for_status()
+                    return response.json()
+            except Exception as exc:
+                logger.warning(f"Move attempt {attempt + 1} failed: {exc}")
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(delay)
+                    delay *= 2  # Exponential backoff
+                else:
+                    raise RobotConnectionError(
+                        f"Failed to move robot to ({x}, {y}): {exc}"
+                    ) from exc
         
 # Reset Endpoint        
     async def reset(self) -> dict[str, Any]:
         """Reset the robot simulation."""
         #raise NotImplementedError("Reset command not implemented yet")  # TODO: implement this method
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    f"{self._base}/api/reset",
-                    timeout=5.0,
-                )
-                response.raise_for_status()
-                return response.json()
-        except Exception as exc:
-            raise RobotConnectionError(f"Reset failed: {exc}") from exc
+        max_retries = 3
+        delay = 1  # Initial delay in seconds
+
+        for attempt in range(max_retries):
+            try:
+                async with httpx.AsyncClient() as client:
+                    logger.debug(f"Sending reset request, attempt {attempt + 1}")
+                    response = await client.post(
+                        f"{self._base}/api/reset",
+                        timeout=5.0,
+                    )
+                    response.raise_for_status()
+                    return response.json()
+            except Exception as exc:
+                logger.warning(f"Reset attempt {attempt + 1} failed: {exc}")
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(delay)
+                    delay *= 2  # Exponential backoff
+                else:
+                    raise RobotConnectionError(
+                        f"Reset failed after: {max_retries} attempts: {exc}"
+                    ) from exc
 
     # TODO: add get_map(), get_sensors(), etc. as needed
 
