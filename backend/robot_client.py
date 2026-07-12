@@ -41,7 +41,6 @@ class RobotClient:
         except Exception as exc:
             raise RobotConnectionError(f"Robot unreachable: {exc}") from exc
 
-
 # Move Endpoint
     async def move(self, x: int, y: int) -> dict[str, Any]:
         """Send a move command to the robot."""
