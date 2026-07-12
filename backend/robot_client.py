@@ -69,9 +69,7 @@ class RobotClient:
                         f"Failed to move robot to ({x}, {y}): {exc}"
                     ) from exc
 
-
-
-# Reset Endpoint        
+# Reset Endpoint
     async def reset(self) -> dict[str, Any]:
         """Reset the robot simulation."""
         # raise NotImplementedError("Reset command not implemented yet")  # TODO: implement this method
