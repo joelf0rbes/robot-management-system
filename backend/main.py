@@ -30,6 +30,8 @@ Then visit http://localhost:8000/docs for the interactive API documentation
 that FastAPI generates automatically from your code (no extra work required).
 """
 
+from pydantic import BaseModel
+
 import logging
 import os
 
@@ -215,11 +217,10 @@ async def get_status():
 
 # Move Endpoint
 
-from pydantic import BaseModel
-
 class MovePayload(BaseModel):
     x: int
     y: int
+
 
 @app.post("/api/move")
 async def move(payload: MovePayload):
