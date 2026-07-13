@@ -20,9 +20,15 @@ jobs:
 
         -   name: Install dependencies
             run: |
-                pip install pytest fastapi
+                pip install pytest pytest-cov fastapi
                 # Add any other requirements.txt installations here
 
         -   name: Run test suite
             run: |
-                pytest
+                pytest --cov=backend --cov-report=html
+        
+        -   name: Upload coverage report
+            uses: actions/upload-artifact@v3
+            with:
+                name: coverage-report
+                path: htmlcov
