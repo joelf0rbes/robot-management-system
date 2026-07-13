@@ -1,7 +1,9 @@
 from fastapi.testclient import TestClient
-from main import app # Import your actual app
+from main import app
+
 
 client = TestClient(app)
+
 
 def test_unauthorized_move():
     # Attempting to move without a token
@@ -9,6 +11,7 @@ def test_unauthorized_move():
 
     # The API should block this and return a 401 Unauthorized status
     assert response.status_code == 401
+
 
 def test_viewer_role_move():
     # Simulate a valid "Viewer" role token
@@ -21,6 +24,7 @@ def test_viewer_role_move():
     # The API should block this and return a 403 Forbidden status
     assert response.status_code == 403
 
+
 def test_admin_role_move():
     # Simulate a valid "Admin" role token
     admin_token = "valid_admin_token"  # Replace with the actual token format if needed
@@ -32,6 +36,7 @@ def test_admin_role_move():
     # The API should allow this and return a 200 OK status
     assert response.status_code == 200
     assert response.json() == {"message": "Moving robot to (10, 10)"}
+
 
 def test_invalid_token():
     # Simulate an invalid token
