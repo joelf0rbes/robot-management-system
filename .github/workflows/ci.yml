@@ -108,6 +108,11 @@ jobs:
       - name: Run tests with coverage
         run: |
           true
+      # dockerized test.
+      - name: Run Dockerized Test Suite
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.test.yml \
+          run --rm test-runner
 
 
 
