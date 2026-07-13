@@ -1,6 +1,6 @@
 # Valid Coordinates Logic
 def is_valid_coordinates(x: int, y: int):
-    if x < 0 or x > 20 or y < 0 or y> 20:
+    if x < 0 or x > 20 or y < 0 or y > 20:
         return False
     return True
 
@@ -94,4 +94,4 @@ def test_float_y():
 
 # Test 12: Normal Valid Int Coordinates
 def test_int_coordinates():
-    assert is_valid_coordinates_int(7,8) is True
+    assert is_valid_coordinates_int(7, 8) is True
