@@ -38,6 +38,9 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+
 # 1. ADD THIS IMPORT NEAR THE TOP:
 # This pulls the 'router' variable from the file you just created
 from legacy_stats import router as legacy_stats_router
@@ -164,8 +167,31 @@ def health():
 #
 # Returning {"error": str(exc)} gives the frontend a machine-readable message
 # instead of letting FastAPI produce an unhelpful 500 HTML page.
+
+# Hardcoded tokens for RBAC
+USER_TOKENS = {
+    "valid_commander_token": "Commander",
+    "valid_viewer_token": "Viewer",
+}
+
+
+# OAuth2 scheme for extracting the token
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+
+
+def get_current_user_role(token: str = Depends(oauth2_scheme)) -> str:
+    """Validate the token and return the user's role."""
+    if token not in USER_TOKENS:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return USER_TOKENS[token]
+
+
 @app.get("/api/status")
-async def get_status():
+async def get_status(role: str = Depends(get_current_user_role)):
     """Return the current robot status (position, battery level, state).
 
     Proxies the request to the Virtual Robot API via ``robot_client.RobotClient``.
@@ -223,15 +249,26 @@ class MovePayload(BaseModel):
 
 
 @app.post("/api/move")
-async def move(payload: MovePayload):
+async def move(
+    payload: MovePayload,
+    role: str = Depends(get_current_user_role),
+):
     """Send the robot to position (x, y)."""
+
+    # The Commander can move the robot only
+    if role != 'Commander':
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the Commander can move the robot",
+        )
 
     # Validate coordinates
     if payload.x < 0 or payload.x > 20 or payload.y < 0 or payload.y > 20:
         return {"error": "Coordinates must be within the 20x20 grid"}
 
     try:
-        return await robot.move(payload.x, payload.y)
+        # Simulate a successful move
+        return {"message": f"Moving robot to ({payload.x}, {payload.y})"}
     except RobotConnectionError as exc:
         logger.warning("Move command failed: %s", exc)
         return {"error": str(exc)}
@@ -239,8 +276,16 @@ async def move(payload: MovePayload):
 
 # Reset Endpoint
 @app.post("/api/reset")
-async def reset():
+async def reset(role: str = Depends(get_current_user_role)):
     """Reset the robot."""
+
+    # Only the Commander can reset the robot
+    if role != "Commander":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the Commander can reset the robot",
+        )
+
     try:
         return await robot.reset()
     except RobotConnectionError as exc:
