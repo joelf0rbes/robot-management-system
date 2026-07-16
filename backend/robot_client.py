@@ -112,17 +112,6 @@ class RobotClient:
         except Exception as exc:
             raise RobotConnectionError(f"Failed to fetch map: {exc}") from exc
 
-# Sensors Endpoint
-    async def get_sensors(self) -> dict[str, Any]:
-        """Fetch current sensor readings (e.g. proximity, battery, IMU) from the robot API."""
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(f"{self._base}/api/sensors", timeout=5.0)
-                response.raise_for_status()
-                return response.json()
-        except Exception as exc:
-            raise RobotConnectionError(f"Failed to fetch sensors: {exc}") from exc
-
 
 # Module-level singleton used by main.py
 robot = RobotClient()
