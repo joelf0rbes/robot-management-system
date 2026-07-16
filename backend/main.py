@@ -268,7 +268,7 @@ async def move(
 
     try:
         # Simulate a successful move
-        return {"message": f"Moving robot to ({payload.x}, {payload.y})"}
+        return await robot.move(payload.x, payload.y)
     except RobotConnectionError as exc:
         logger.warning("Move command failed: %s", exc)
         return {"error": str(exc)}
@@ -290,4 +290,15 @@ async def reset(role: str = Depends(get_current_user_role)):
         return await robot.reset()
     except RobotConnectionError as exc:
         logger.warning("Reset failed: %s", exc)
+        return {"error": str(exc)}
+
+
+# Map Endpoint
+@app.get("/api/map")
+async def get_map(role: str = Depends(get_current_user_role)):
+    """Return the 20x20 grid map (obstacles, robot position, etc.)."""
+    try:
+        return await robot.get_map()
+    except RobotConnectionError as exc:
+        logger.warning("Could not fetch map: %s", exc)
         return {"error": str(exc)}
