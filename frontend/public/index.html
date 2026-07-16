@@ -207,6 +207,12 @@
       <div id="map-container"></div>
     </div>
 
+    <!-- Sensors Panel -->
+    <div class="stat-card">
+      <h3>Sensors</h3>
+      <div id="sensors-list" style="text-align:left; font-size:.85rem; margin-top:.5rem;">—</div>
+    </div>
+
     <!-- Navigation Controls -->
     <div class="stat-card">
       <h3>Navigation</h3>
@@ -235,11 +241,16 @@
       }
       authToken = tokenInput;
       alert('Authorization token set successfully!');
+      poll();
     });
 
     async function poll() {
+      if (!authToken) return; // don't ask if we don't have a token yet
+
       try {
-        const r = await fetch('/api/status');
+        const r = await fetch('/api/status', {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
         if (!r.ok) throw new Error(r.statusText);
         const d = await r.json();
 
@@ -256,12 +267,55 @@
           card.className = 'stat-card' + (d.battery < 20 ? ' danger' : d.battery < 40 ? ' warn' : '');
         }
 
-        // Render the map with the robot's position and obstacles
-        renderMap(d.position, d.obstacles || []);  
+        // Map obstacles
+        const obstacles = await fetchObstacles();
+        renderMap(d.position, obstacles);
+
+        // Sensor readings
+        const sensors = await fetchSensors();
+        renderSensors(sensors);
       } catch {
         $('conn-dot').className = 'conn-indicator error';
         $('conn-label').textContent = 'Unreachable';
       }
+    }
+
+    async function fetchObstacles() {
+      try {
+        const r = await fetch('/api/map', {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        if (!r.ok) return [];
+        const d = await r.json();
+        return d.obstacles || [];
+      } catch {
+        return [];
+      }
+    }
+
+    // Ask the server for sensor readings
+    async function fetchSensors() {
+      try {
+        const r = await fetch('/api/sensors', {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        if (!r.ok) return null;
+        return await r.json();
+      } catch {
+        return null;
+      }
+    }
+
+    // Show sensor readings inside the Sensors box
+    function renderSensors(sensors) {
+      const el = $('sensors-list');
+      if (!sensors || Object.keys(sensors).length === 0) {
+        el.textContent = 'No sensor data available';
+        return;
+      }
+      el.innerHTML = Object.entries(sensors)
+        .map(([key, value]) => `<div><strong>${key}:</strong> ${value}</div>`)
+        .join('');
     }
 
     // Function to render the map
@@ -311,6 +365,7 @@
         }
 
         alert(`Robot moved to (${x}, ${y}) successfully!`);
+        poll();
       } catch (error) {
         alert('Error: ' + error.message);
       }
