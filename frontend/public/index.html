@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GCS — Dashboard</title>
   <style>
-    /* General Styling */
     * {
       box-sizing: border-box;
       margin: 0;
@@ -50,29 +49,44 @@
     }
 
     main {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
       padding: 1rem;
-    }
-
-    .auth-section {
-      margin-bottom: 1rem;
-    }
-
-    .auth-section input {
-      padding: 0.5rem;
-      margin-right: 0.5rem;
     }
 
     .stat-card {
       background: white;
       border-radius: 8px;
-      padding: 1rem;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-      margin-bottom: 1rem;
+      padding: 1rem 1.2rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+      text-align: center;
     }
 
+    .stat-card .label {
+      font-size: .72rem;
+      color: #5a6a85;
+      text-transform: uppercase;
+    }
+
+    .stat-card .value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .stat-card.warn .value {
+      color: #e8a020;
+    }
+
+    .stat-card.danger .value {
+      color: #c62828;
+    }
+
+    /* CSS for the 2D Map */
     #map-container {
       display: grid;
-      grid-template-columns: repeat(21, 20px);
+      grid-template-columns: repeat(21, 20px); /* 21 columns for a 20x20 grid */
       gap: 2px;
       margin-top: 1rem;
     }
@@ -85,49 +99,106 @@
     }
 
     #map-container .robot {
-      background-color: blue;
+     background-color: blue; /* Robot's position */
     }
 
     #map-container .obstacle {
-      background-color: red;
+      background-color: red; /* Obstacles */
+    }
+
+    /* CSS for the Token Input */
+    .auth-section {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .auth-section input {
+      padding: 0.5rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1rem;
+      flex: 1;
+    }
+
+    .auth-section button {
+      padding: 0.5rem 1rem;
+      background-color: #0a2342;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .auth-section button:hover {
+      background-color: #1e3a5f;
+    }
+
+    /* CSS for Navigation Controls */
+    .nav-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .nav-controls input {
+      padding: 0.5rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1rem;
+    }
+
+    .nav-controls button {
+      padding: 0.5rem 1rem;
+      background-color: #0a2342;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .nav-controls button:hover {
+      background-color: #1e3a5f;
     }
   </style>
 </head>
 
 <body>
+
   <header>
     <h1>⚙ GROUND CONTROL STATION</h1>
     <div>
       <span id="conn-dot" class="conn-indicator error"></span>
       <span id="conn-label" style="font-size:.8rem;color:#ccc">Connecting…</span>
     </div>
-  </header>
 
-  <main>
-    <!-- Authorization Section -->
+    <!-- Token Input Section -->
     <div class="auth-section">
-      <label for="auth-token">Authorization Token:</label>
       <input id="auth-token" type="text" placeholder="Enter your token">
       <button id="set-token-btn">Set Token</button>
     </div>
+  </header>
 
-    <!-- Robot Status -->
-    <div class="stat-card">
-      <h3>Robot Status</h3>
-      <p id="robot-status">Fetching robot status...</p>
+  <main>
+    <div class="stat-card" id="card-pos">
+      <div class="label">Position</div>
+      <div class="value" id="pos">—</div>
     </div>
-
-    <!-- Move and Reset Controls -->
+    <div class="stat-card" id="card-battery">
+      <div class="label">Battery</div>
+      <div class="value" id="battery">—</div>
+    </div>
     <div class="stat-card">
-      <h3>Controls</h3>
-      <div>
-        <label for="x-coord">X Coordinate:</label>
-        <input id="x-coord" type="number" min="0" max="20">
-        <label for="y-coord">Y Coordinate:</label>
-        <input id="y-coord" type="number" min="0" max="20">
-        <button id="move-btn">Move</button>
-        <button id="reset-btn">Reset</button>
-      </div>
+      <div class="label">Status</div>
+      <div class="value" style="font-size:1.1rem" id="robot-status">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Robot ID</div>
+      <div class="value" style="font-size:1rem" id="robot-id">—</div>
     </div>
 
     <!-- Map Container -->
@@ -135,10 +206,25 @@
       <h3>Map</h3>
       <div id="map-container"></div>
     </div>
+
+    <!-- Navigation Controls -->
+    <div class="stat-card">
+      <h3>Navigation</h3>
+      <div class="nav-controls">
+        <label for="x-coord">X Coordinate:</label>
+        <input id="x-coord" type="number" min="0" max="20" placeholder="Enter X coordinate">
+        <label for="y-coord">Y Coordinate:</label>
+        <input id="y-coord" type="number" min="0" max="20" placeholder="Enter Y coordinate">
+        <button id="move-btn">Move Robot</button>
+        <button id="reset-btn">Reset Robot</button>
+      </div>
+    </div>
   </main>
 
   <script>
-    let authToken = '';
+    const $ = id => document.getElementById(id);
+
+    let authToken = ''; // Variable to store the token
 
     // Set the authorization token
     document.getElementById('set-token-btn').addEventListener('click', () => {
@@ -151,7 +237,55 @@
       alert('Authorization token set successfully!');
     });
 
-    // Function to call the Move endpoint
+    async function poll() {
+      try {
+        const r = await fetch('/api/status');
+        if (!r.ok) throw new Error(r.statusText);
+        const d = await r.json();
+
+        $('conn-dot').className = 'conn-indicator ok';
+        $('conn-label').textContent = 'Connected';
+
+        $('robot-id').textContent = d.id ?? '—';
+        $('pos').textContent = d.position ? `(${d.position.x}, ${d.position.y})` : '—';
+        $('robot-status').textContent = d.status ?? '—';
+
+        if (d.battery !== undefined) {
+          $('battery').textContent = `${d.battery.toFixed(1)}%`;
+          const card = $('card-battery');
+          card.className = 'stat-card' + (d.battery < 20 ? ' danger' : d.battery < 40 ? ' warn' : '');
+        }
+
+        // Render the map with the robot's position and obstacles
+        renderMap(d.position, d.obstacles || []);  
+      } catch {
+        $('conn-dot').className = 'conn-indicator error';
+        $('conn-label').textContent = 'Unreachable';
+      }
+    }
+
+    // Function to render the map
+    function renderMap(robotPosition, obstacles) {
+      const mapContainer = document.getElementById('map-container');
+      mapContainer.innerHTML = ''; // Clear the map
+
+      for (let y = 0; y < 21; y++) {
+        for (let x = 0; x < 21; x++) {
+          const cell = document.createElement('div');
+          if (robotPosition && robotPosition.x === x && robotPosition.y === y) {
+            cell.classList.add('robot'); // Highlight robot's position
+          } else if (obstacles && obstacles.some(obstacle => obstacle.x === x && obstacle.y === y)) {
+            cell.classList.add('obstacle'); // Highlight obstacles
+          }
+          mapContainer.appendChild(cell);
+        }
+      }
+    }
+
+    poll();
+    setInterval(poll, 3000);
+
+    // Function to move the robot
     async function moveRobot() {
       const x = parseInt(document.getElementById('x-coord').value, 10);
       const y = parseInt(document.getElementById('y-coord').value, 10);
@@ -176,13 +310,13 @@
           throw new Error(errorData.detail || 'Failed to move the robot.');
         }
 
-        alert(`Move command sent successfully to (${x}, ${y})!`);
+        alert(`Robot moved to (${x}, ${y}) successfully!`);
       } catch (error) {
         alert('Error: ' + error.message);
       }
     }
 
-    // Function to call the Reset endpoint
+    // Function to reset the robot
     async function resetRobot() {
       try {
         const response = await fetch('/api/reset', {
@@ -197,59 +331,17 @@
           throw new Error(errorData.detail || 'Failed to reset the robot.');
         }
 
-        alert('Reset command sent successfully!');
+        alert('Robot reset successfully!');
       } catch (error) {
         alert('Error: ' + error.message);
       }
     }
 
-    // Attach event listeners to buttons
+    // Attach event listeners to the buttons
     document.getElementById('move-btn').addEventListener('click', moveRobot);
     document.getElementById('reset-btn').addEventListener('click', resetRobot);
-
-    // Function to render the map
-    function renderMap(robotPosition, obstacles) {
-      const mapContainer = document.getElementById('map-container');
-      mapContainer.innerHTML = ''; // Clear the map
-
-      for (let y = 0; y < 21; y++) {
-        for (let x = 0; x < 21; x++) {
-          const cell = document.createElement('div');
-          if (robotPosition.x === x && robotPosition.y === y) {
-            cell.classList.add('robot');
-          } else if (obstacles.some(obstacle => obstacle.x === x && obstacle.y === y)) {
-            cell.classList.add('obstacle');
-          }
-          mapContainer.appendChild(cell);
-        }
-      }
-    }
-
-    // Function to fetch robot status
-    async function fetchRobotStatus() {
-      try {
-        const response = await fetch('/api/status', {
-          headers: {
-            'Authorization': `Bearer ${authToken}`
-          }
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to fetch robot status.');
-        }
-
-        const data = await response.json();
-        document.getElementById('robot-status').textContent = `Position: (${data.position.x}, ${data.position.y}), Battery: ${data.battery}%`;
-        renderMap(data.position, data.obstacles || []);
-      } catch (error) {
-        document.getElementById('robot-status').textContent = 'Error fetching robot status.';
-      }
-    }
-
-    // Fetch robot status every 2 seconds
-    setInterval(fetchRobotStatus, 2000);
-    fetchRobotStatus(); // Initial fetch
   </script>
+
 </body>
 
 </html>
