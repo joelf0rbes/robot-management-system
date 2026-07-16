@@ -97,6 +97,32 @@ class RobotClient:
 
     # TODO: add get_map(), get_sensors(), etc. as needed
 
+# Map Endpoint
+    async def get_map(self) -> dict[str, Any]:
+        """Fetch the 20x20 grid map from the robot API.
+        Expected to return a JSON payload describing the grid (e.g. obstacles,
+        the robot's current cell, and any points of interest) so the frontend
+        can render a 20x20 map view.
+        """
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.get(f"{self._base}/api/map", timeout=5.0)
+                response.raise_for_status()
+                return response.json()
+        except Exception as exc:
+            raise RobotConnectionError(f"Failed to fetch map: {exc}") from exc
+
+# Sensors Endpoint
+    async def get_sensors(self) -> dict[str, Any]:
+        """Fetch current sensor readings (e.g. proximity, battery, IMU) from the robot API."""
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.get(f"{self._base}/api/sensors", timeout=5.0)
+                response.raise_for_status()
+                return response.json()
+        except Exception as exc:
+            raise RobotConnectionError(f"Failed to fetch sensors: {exc}") from exc
+
 
 # Module-level singleton used by main.py
 robot = RobotClient()
