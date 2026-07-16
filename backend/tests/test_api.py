@@ -27,7 +27,7 @@ def test_viewer_role_move():
 
 def test_admin_role_move():
     # Simulate a valid "Admin" role token
-    admin_token = "valid_commander_toke"  # Replace with the actual token format if needed
+    admin_token = "valid_commander_token"  # Replace with the actual token format if needed
     headers = {"Authorization": f"Bearer {admin_token}"}
 
     # Attempting to move with an Admin role token
@@ -41,11 +41,11 @@ def test_admin_role_move():
 def test_invalid_token():
     # Simulate an invalid token
     invalid_token = "invalid_token"
-    headers = {"Invalid or missing token": f"Bearer {invalid_token}"}
+    headers = {"Authorization": f"Bearer {invalid_token}"}
 
     # Attempting to move with an invalid token
     response = client.post("/api/move", json={"x": 10, "y": 10}, headers=headers)
 
     # The API should block this and return a 401 Unauthorized status
     assert response.status_code == 401
-    assert response.json() == {"detail": "Unauthorized"}
+    assert response.json() == {"detail": "Invalid or missing token"}
