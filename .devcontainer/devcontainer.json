@@ -35,8 +35,8 @@
     // This "base + override" pattern keeps production config clean
     // while adding dev-friendly conveniences only when needed.
     "dockerComposeFile": [
-      "../docker-compose.yml",
-      "docker-compose.devcontainer.yml"
+      "../docker-compose.yml"
+      // "docker-compose.devcontainer.yml"
     ],
     // ============================================================
     // PRIMARY SERVICE
