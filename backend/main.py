@@ -41,6 +41,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 
+from legacy_stats import router as legacy_router
+
 # 1. ADD THIS IMPORT NEAR THE TOP:
 # This pulls the 'router' variable from the file you just created
 from legacy_stats import router as legacy_stats_router
@@ -88,6 +90,8 @@ app = FastAPI(
     description="CMP9134 — Robot Management System scaffold",
     version="0.1.0",
 )
+
+app.include_router(legacy_router)
 
 # ── CORS middleware ────────────────────────────────────────────────────────
 # Browsers enforce the Same-Origin Policy: a web page served from one origin
