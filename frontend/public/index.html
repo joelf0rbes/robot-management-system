@@ -48,6 +48,10 @@
       background: #c62828;
     }
 
+    .conn-indicator.reconnecting {
+    background: #fbc02d;
+    }
+
     main {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -225,6 +229,7 @@
     const $ = id => document.getElementById(id);
 
     let authToken = ''; // Variable to store the token
+    let reconnecting = false; // Track reconnecting state
 
     // Set the authorization token
     document.getElementById('set-token-btn').addEventListener('click', () => {
@@ -242,12 +247,20 @@
       if (!authToken) return; // don't ask if we don't have a token yet
 
       try {
+        // If reconnecting, show the reconnecting state
+        if (reconnecting) {
+          $('conn-dot').className = 'conn-indicator reconnecting';
+          $('conn-label').textContent = 'Reconnecting…';
+        }
+
         const r = await fetch('/api/status', {
           headers: { 'Authorization': `Bearer ${authToken}` }
         });
         if (!r.ok) throw new Error(r.statusText);
         const d = await r.json();
 
+        // Update connection status to "Connected"
+        reconnecting = false;
         $('conn-dot').className = 'conn-indicator ok';
         $('conn-label').textContent = 'Connected';
 
@@ -265,8 +278,10 @@
         const obstacles = await fetchObstacles();
         renderMap(d.position, obstacles);
       } catch {
-        $('conn-dot').className = 'conn-indicator error';
-        $('conn-label').textContent = 'Unreachable';
+        // Update connection status to "Reconnecting"
+        reconnecting = true;
+        $('conn-dot').className = 'conn-indicator reconnecting';
+        $('conn-label').textContent = 'Reconnecting...';
       }
     }
 
