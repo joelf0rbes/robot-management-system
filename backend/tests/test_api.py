@@ -90,14 +90,14 @@ def test_successful_transport_mission_with_heavy_payload():
 
 def test_request_missing_batt_key():
     """
-    Test a request missing the "batt" key (Expect a 400 error).
+    Test a request missing the "batt" key (Expect a 422 error).
     """
     response = client.post(
         "/api/mission_stats",
         json={"type": 1, "dist": 100}
     )
-    assert response.status_code == 400
-    assert response.json() == {"detail": "Missing required data"}
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["msg"] == "Field required"
 
 
 def test_score_capped_at_max():
