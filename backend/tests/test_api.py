@@ -54,3 +54,63 @@ def test_invalid_token():
     # The API should block this and return a 401 Unauthorized status
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid or missing token"}
+
+
+def test_successful_recon_mission():
+    """
+    Test a successful Recon mission (Type 1).
+    """
+    response = client.post(
+        "/api/mission_stats",
+        json={"type": 1, "dist": 100, "batt": 50}
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "success",
+        "mission": "recon",
+        "final_score": 20.0
+    }
+
+
+def test_successful_transport_mission_with_heavy_payload():
+    """
+    Test a successful Transport mission (Type 2) with a heavy payload (> 50).
+    """
+    response = client.post(
+        "/api/mission_stats",
+        json={"type": 2, "dist": 100, "batt": 50, "payload_weight": 60}
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "success",
+        "mission": "transport",
+        "final_score": 4.0  # Adjusted for payload penalty
+    }
+
+
+def test_request_missing_batt_key():
+    """
+    Test a request missing the "batt" key (Expect a 400 error).
+    """
+    response = client.post(
+        "/api/mission_stats",
+        json={"type": 1, "dist": 100}
+    )
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Missing required data"}
+
+
+def test_score_capped_at_max():
+    """
+    Test a mission where the calculated score exceeds 100 (Verify it caps at 100).
+    """
+    response = client.post(
+        "/api/mission_stats",
+        json={"type": 1, "dist": 1000, "batt": 5}
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "success",
+        "mission": "recon",
+        "final_score": 100.0  # Capped at MAX_SCORE
+    }
