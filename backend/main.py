@@ -43,6 +43,8 @@ from fastapi.security import OAuth2PasswordBearer
 
 from legacy_stats import router as legacy_router
 
+from audit_db import init_db, log_event
+
 # 1. ADD THIS IMPORT NEAR THE TOP:
 # This pulls the 'router' variable from the file you just created
 from legacy_stats import router as legacy_stats_router
@@ -90,6 +92,12 @@ app = FastAPI(
     description="CMP9134 — Robot Management System scaffold",
     version="0.1.0",
 )
+
+
+@app.on_event("startup")
+def startup_event():
+    init_db()
+
 
 app.include_router(legacy_router)
 
@@ -272,7 +280,9 @@ async def move(
 
     try:
         # Simulate a successful move
-        return await robot.move(payload.x, payload.y)
+        result = await robot.move(payload.x, payload.y)
+        log_event(user_role=role, action="move", details=f"Moved to ({payload.x}, {payload.y})")
+        return result
     except RobotConnectionError as exc:
         logger.warning("Move command failed: %s", exc)
         return {"error": str(exc)}
@@ -291,7 +301,9 @@ async def reset(role: str = Depends(get_current_user_role)):
         )
 
     try:
-        return await robot.reset()
+        result = await robot.reset()
+        log_event(user_role=role, action="reset", details="Robot reset")
+        return result
     except RobotConnectionError as exc:
         logger.warning("Reset failed: %s", exc)
         return {"error": str(exc)}
