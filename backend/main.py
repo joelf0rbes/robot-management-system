@@ -296,10 +296,12 @@ async def move(
         log_event(user_role=role, action="move", details=f"Moved to ({payload.x}, {payload.y})")
         return result
     except RobotConnectionError as e:
-        # logger.warning("Move command failed: %s", exc)
-        # return {"error": str(exc)}
         log_event(user_role="Commander", action="move_failed", details=f"Attempted move to ({payload.x}, {payload.y}): {str(e)}")
         return {"error": str(e)}
+    except Exception as e:
+        # Catch unexpected exceptions and return a JSON error response
+        logger.error("Unexpected error during move: %s", str(e))
+        return {"error": "An unexpected error occurred. Please try again later."}
 
 
 # Reset Endpoint
@@ -330,7 +332,10 @@ async def reset(role: str = Depends(get_current_user_role)):
 async def get_map(role: str = Depends(get_current_user_role)):
     """Return the 20x20 grid map (obstacles, robot position, etc.)."""
     try:
-        return await robot.get_map()
+        # return await robot.get_map()
+        map_data = await robot.get_map()
+        logger.debug(f"Map data: {map_data}")
+        return map_data
     except RobotConnectionError as exc:
         logger.warning("Could not fetch map: %s", exc)
         return {"error": str(exc)}

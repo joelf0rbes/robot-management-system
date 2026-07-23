@@ -57,7 +57,17 @@ class RobotClient:
                         f"{self._base}/api/move", json=payload, timeout=5.0
                     )
                     response.raise_for_status()
-                    return response.json()
+                    # return response.json()
+
+                    # Fetch the updated map to verify the robot's position
+                    updated_map = await self.get_map()
+                    if updated_map["robot"] == {"x": x, "y": y}:
+                        logger.debug(f"Robot successfully moved to ({x}, {y})")
+                        return {"message": f"Moved to ({x}, {y})"}
+                    else:
+                        raise RobotConnectionError(
+                            f"Robot did not move to the expected position ({x}, {y})"
+                        )
             except Exception as exc:
                 logger.warning(f"Move attempt {attempt + 1} failed: {exc}")
                 if attempt < max_retries - 1:
