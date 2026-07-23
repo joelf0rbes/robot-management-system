@@ -262,6 +262,29 @@ class MovePayload(BaseModel):
     y: int
 
 
+async def validate_coordinates(x: int, y: int) -> None:
+    """Validate that the coordinates are within the 20x20 grid."""
+    if x < 0 or x > 20 or y < 0 or y > 20:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Coordinates must be within the 20x20 grid",
+        )
+
+
+async def check_obstacles(x: int, y: int, map_data: dict, role: str) -> None:
+    """Check if the target coordinates are blocked by obstacles."""
+    if {"x": x, "y": y} in map_data["obstacles"]:
+        log_event(
+            user_role=role,
+            action="move_blocked",
+            details=f"Attempted move to ({x}, {y}) — obstacle present",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Move blocked by obstacle",
+        )
+
+
 @app.post("/api/move")
 async def move(
     payload: MovePayload,
@@ -269,39 +292,32 @@ async def move(
 ):
     """Send the robot to position (x, y)."""
 
-    # The Commander can move the robot only
-    if role != 'Commander':
+    # Ensure only the Commander can move the robot
+    if role != "Commander":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the Commander can move the robot",
         )
 
     # Validate coordinates
-    if payload.x < 0 or payload.x > 20 or payload.y < 0 or payload.y > 20:
-        return {"error": "Coordinates must be within the 20x20 grid"}
+    await validate_coordinates(payload.x, payload.y)
 
     try:
         # Fetch the map to check for obstacles
         map_data = await robot.get_map()
-        if {"x": payload.x, "y": payload.y} in map_data["obstacles"]:
-            log_event(
-                user_role=role,
-                action="move_blocked",
-                details=f"Attempted move to ({payload.x}, {payload.y}) — obstacle present",
-            )
-            return {"error": "Move blocked by obstacle"}
+        await check_obstacles(payload.x, payload.y, map_data, role)
 
         # Simulate a successful move
         result = await robot.move(payload.x, payload.y)
         log_event(user_role=role, action="move", details=f"Moved to ({payload.x}, {payload.y})")
         return result
     except RobotConnectionError as e:
-        log_event(user_role="Commander", action="move_failed", details=f"Attempted move to ({payload.x}, {payload.y}): {str(e)}")
+        log_event(
+            user_role="Commander",
+            action="move_failed",
+            details=f"Attempted move to ({payload.x}, {payload.y}): {str(e)}",
+        )
         return {"error": str(e)}
-    except Exception as e:
-        # Catch unexpected exceptions and return a JSON error response
-        logger.error("Unexpected error during move: %s", str(e))
-        return {"error": "An unexpected error occurred. Please try again later."}
 
 
 # Reset Endpoint

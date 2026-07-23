@@ -93,8 +93,9 @@ def test_move_out_of_bounds():
     headers = {"Authorization": "Bearer valid_commander_token"}
     response = client.post("/api/move", json={"x": 25, "y": 25}, headers=headers)
 
-    assert response.status_code == 200
-    assert response.json() == {"error": "Coordinates must be within the 20x20 grid"}
+    # Expect a 400 Bad Request status code
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Coordinates must be within the 20x20 grid"
 
 
 @patch('main.log_event')
@@ -105,9 +106,13 @@ def test_move_blocked_by_obstacle(mock_get_map, mock_log_event):
     headers = {"Authorization": "Bearer valid_commander_token"}
     response = client.post("/api/move", json={"x": 5, "y": 5}, headers=headers)
 
-    assert response.status_code == 200
-    assert "error" in response.json()
-    assert "obstacle" in response.json()["error"].lower()
+    # assert response.status_code == 200
+    # assert "error" in response.json()
+    # assert "obstacle" in response.json()["error"].lower()
+
+    # Expect a 400 Bad Request status code
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Move blocked by obstacle"
 
     mock_log_event.assert_called_once_with(
         user_role="Commander",
