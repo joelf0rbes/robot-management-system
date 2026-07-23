@@ -337,8 +337,6 @@ async def reset(role: str = Depends(get_current_user_role)):
         log_event(user_role=role, action="reset", details="Robot reset")
         return result
     except RobotConnectionError as e:
-        # logger.warning("Reset failed: %s", exc)
-        # return {"error": str(exc)}
         log_event(user_role="Commander", action="reset_failed", details=str(e))
         return {"error": str(e)}
 
