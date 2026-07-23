@@ -212,11 +212,13 @@ async def get_status(role: str = Depends(get_current_user_role)):
     """
     try:
         return await robot.get_status()
-    except RobotConnectionError as exc:
+    except RobotConnectionError as e:
         # Log the error server-side at WARNING level so it appears in the
         # server logs without spamming at ERROR level for expected downtime.
-        logger.warning("Could not reach robot API: %s", exc)
-        return {"error": str(exc)}
+        # logger.warning("Could not reach robot API: %s", exc)
+        # return {"error": str(exc)}
+        log_event(user_role="Commander", action="status_unreachable", details=str(e))
+        return {"error": str(e)}
 
 
 # ── TODO: add your routes below ────────────────────────────────────────────
@@ -279,13 +281,25 @@ async def move(
         return {"error": "Coordinates must be within the 20x20 grid"}
 
     try:
+        # Fetch the map to check for obstacles
+        map_data = await robot.get_map()
+        if {"x": payload.x, "y": payload.y} in map_data["obstacles"]:
+            log_event(
+                user_role=role,
+                action="move_blocked",
+                details=f"Attempted move to ({payload.x}, {payload.y}) — obstacle present",
+            )
+            return {"error": "Move blocked by obstacle"}
+
         # Simulate a successful move
         result = await robot.move(payload.x, payload.y)
         log_event(user_role=role, action="move", details=f"Moved to ({payload.x}, {payload.y})")
         return result
-    except RobotConnectionError as exc:
-        logger.warning("Move command failed: %s", exc)
-        return {"error": str(exc)}
+    except RobotConnectionError as e:
+        # logger.warning("Move command failed: %s", exc)
+        # return {"error": str(exc)}
+        log_event(user_role="Commander", action="move_failed", details=f"Attempted move to ({payload.x}, {payload.y}): {str(e)}")
+        return {"error": str(e)}
 
 
 # Reset Endpoint
@@ -304,9 +318,11 @@ async def reset(role: str = Depends(get_current_user_role)):
         result = await robot.reset()
         log_event(user_role=role, action="reset", details="Robot reset")
         return result
-    except RobotConnectionError as exc:
-        logger.warning("Reset failed: %s", exc)
-        return {"error": str(exc)}
+    except RobotConnectionError as e:
+        # logger.warning("Reset failed: %s", exc)
+        # return {"error": str(exc)}
+        log_event(user_role="Commander", action="reset_failed", details=str(e))
+        return {"error": str(e)}
 
 
 # Map Endpoint

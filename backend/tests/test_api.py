@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from main import app
 from unittest.mock import patch
 import sqlite3
+from robot_client import RobotConnectionError
 
 
 @pytest.fixture(autouse=True)
@@ -31,6 +32,43 @@ def setup_test_db(monkeypatch):
 client = TestClient(app)
 
 
+def test_health_check():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+@patch('main.log_event')
+@patch('robot_client.RobotClient.get_status')
+def test_status_success(mock_get_status, mock_log_event):
+    mock_get_status.return_value = {"id": "r1", "position": {"x": 1, "y": 2}, "battery": 80}
+
+    headers = {"Authorization": "Bearer valid_commander_token"}
+    response = client.get("/api/status", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == {"id": "r1", "position": {"x": 1, "y": 2}, "battery": 80}
+
+
+@patch('main.log_event')
+@patch('robot_client.RobotClient.get_status')
+def test_status_unreachable(mock_get_status, mock_log_event):
+    mock_get_status.side_effect = RobotConnectionError("Robot unreachable: timeout")
+
+    headers = {"Authorization": "Bearer valid_commander_token"}
+    response = client.get("/api/status", headers=headers)
+
+    assert response.status_code == 200
+    assert "error" in response.json()
+
+    # Confirm the failure itself got written to the audit log
+    mock_log_event.assert_called_once_with(
+        user_role="Commander",
+        action="status_unreachable",
+        details="Robot unreachable: timeout"
+    )
+
+
 def test_unauthorized_move():
     # Attempting to move without a token
     response = client.post("/api/move", json={"x": 10, "y": 10})
@@ -49,6 +87,53 @@ def test_viewer_role_move():
 
     # The API should block this and return a 403 Forbidden status
     assert response.status_code == 403
+
+
+def test_move_out_of_bounds():
+    headers = {"Authorization": "Bearer valid_commander_token"}
+    response = client.post("/api/move", json={"x": 25, "y": 25}, headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == {"error": "Coordinates must be within the 20x20 grid"}
+
+
+@patch('main.log_event')
+@patch('robot_client.RobotClient.get_map')
+def test_move_blocked_by_obstacle(mock_get_map, mock_log_event):
+    mock_get_map.return_value = {"obstacles": [{"x": 5, "y": 5}]}
+
+    headers = {"Authorization": "Bearer valid_commander_token"}
+    response = client.post("/api/move", json={"x": 5, "y": 5}, headers=headers)
+
+    assert response.status_code == 200
+    assert "error" in response.json()
+    assert "obstacle" in response.json()["error"].lower()
+
+    mock_log_event.assert_called_once_with(
+        user_role="Commander",
+        action="move_blocked",
+        details="Attempted move to (5, 5) — obstacle present"
+    )
+
+
+@patch('main.log_event')
+@patch('robot_client.RobotClient.get_map')
+@patch('robot_client.RobotClient.move')
+def test_move_connection_error(mock_move, mock_get_map, mock_log_event):
+    mock_get_map.return_value = {"obstacles": []}
+    mock_move.side_effect = RobotConnectionError("Failed to move robot to (3, 3): timeout")
+
+    headers = {"Authorization": "Bearer valid_commander_token"}
+    response = client.post("/api/move", json={"x": 3, "y": 3}, headers=headers)
+
+    assert response.status_code == 200
+    assert "error" in response.json()
+
+    mock_log_event.assert_called_once_with(
+        user_role="Commander",
+        action="move_failed",
+        details="Attempted move to (3, 3): Failed to move robot to (3, 3): timeout"
+    )
 
 
 @patch('main.log_event')
@@ -150,3 +235,77 @@ def test_score_capped_at_max():
         "mission": "recon",
         "final_score": 100.0  # Capped at MAX_SCORE
     }
+
+
+@patch('main.log_event')
+@patch('robot_client.RobotClient.reset')
+def test_reset_success(mock_reset, mock_log_event):
+    mock_reset.return_value = {"message": "Robot reset"}
+
+    headers = {"Authorization": "Bearer valid_commander_token"}
+    response = client.post("/api/reset", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == {"message": "Robot reset"}
+
+    mock_log_event.assert_called_once_with(
+        user_role="Commander",
+        action="reset",
+        details="Robot reset"
+    )
+
+
+def test_reset_viewer_forbidden():
+    headers = {"Authorization": "Bearer valid_viewer_token"}
+    response = client.post("/api/reset", headers=headers)
+
+    assert response.status_code == 403
+
+
+@patch('main.log_event')
+@patch('robot_client.RobotClient.reset')
+def test_reset_connection_error(mock_reset, mock_log_event):
+    mock_reset.side_effect = RobotConnectionError("Reset failed after: 3 attempts: timeout")
+
+    headers = {"Authorization": "Bearer valid_commander_token"}
+    response = client.post("/api/reset", headers=headers)
+
+    assert response.status_code == 200
+    assert "error" in response.json()
+
+    mock_log_event.assert_called_once_with(
+        user_role="Commander",
+        action="reset_failed",
+        details="Reset failed after: 3 attempts: timeout"
+    )
+
+
+@patch('robot_client.RobotClient.get_map')
+def test_map_success(mock_get_map):
+    mock_get_map.return_value = {"obstacles": [{"x": 2, "y": 2}], "robot_position": {"x": 0, "y": 0}}
+
+    headers = {"Authorization": "Bearer valid_commander_token"}
+    response = client.get("/api/map", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["obstacles"] == [{"x": 2, "y": 2}]
+
+
+@patch('robot_client.RobotClient.get_map')
+def test_map_connection_error(mock_get_map):
+    mock_get_map.side_effect = RobotConnectionError("Failed to fetch map: timeout")
+
+    headers = {"Authorization": "Bearer valid_commander_token"}
+    response = client.get("/api/map", headers=headers)
+
+    assert response.status_code == 200
+    assert "error" in response.json()
+
+
+def test_invalid_mission_type():
+    response = client.post(
+        "/api/mission_stats",
+        json={"type": 99, "dist": 100, "batt": 50}
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid mission type"
