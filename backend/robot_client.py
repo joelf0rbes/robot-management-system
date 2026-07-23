@@ -45,6 +45,17 @@ class RobotClient:
     async def move(self, x: int, y: int) -> dict[str, Any]:
         """Send a move command to the robot."""
         # raise NotImplementedError("Move command not implemented yet")  # TODO: implement this method
+        await self._validate_coordinates(x, y)
+        await self._attempt_move(x, y)
+        return await self._verify_position(x, y)
+
+    async def _validate_coordinates(self, x: int, y: int) -> None:
+        """Validate that the coordinates are within the 20x20 grid."""
+        if x < 0 or x > 20 or y < 0 or y > 20:
+            raise RobotConnectionError(f"Invalid coordinates: ({x}, {y})")
+
+    async def _attempt_move(self, x: int, y: int) -> None:
+        """Attempt to send the move command to the robot."""
         max_retries = 3
         delay = 1  # Initial delay in seconds
 
@@ -57,17 +68,7 @@ class RobotClient:
                         f"{self._base}/api/move", json=payload, timeout=5.0
                     )
                     response.raise_for_status()
-                    # return response.json()
-
-                    # Fetch the updated map to verify the robot's position
-                    updated_map = await self.get_map()
-                    if updated_map["robot"] == {"x": x, "y": y}:
-                        logger.debug(f"Robot successfully moved to ({x}, {y})")
-                        return {"message": f"Moved to ({x}, {y})"}
-                    else:
-                        raise RobotConnectionError(
-                            f"Robot did not move to the expected position ({x}, {y})"
-                        )
+                    return  # Exit if the move is successful
             except Exception as exc:
                 logger.warning(f"Move attempt {attempt + 1} failed: {exc}")
                 if attempt < max_retries - 1:
@@ -77,6 +78,16 @@ class RobotClient:
                     raise RobotConnectionError(
                         f"Failed to move robot to ({x}, {y}): {exc}"
                     ) from exc
+
+    async def _verify_position(self, x: int, y: int) -> dict[str, Any]:
+        """Verify that the robot's position matches the target coordinates."""
+        updated_map = await self.get_map()
+        if updated_map["robot"] == {"x": x, "y": y}:
+            logger.debug(f"Robot successfully moved to ({x}, {y})")
+            return {"message": f"Moved to ({x}, {y})"}
+        raise RobotConnectionError(
+            f"Robot did not move to the expected position ({x}, {y})"
+        )
 
 # Reset Endpoint
     async def reset(self) -> dict[str, Any]:
