@@ -82,7 +82,7 @@ class RobotClient:
     async def _verify_position(self, x: int, y: int) -> dict[str, Any]:
         """Verify that the robot's position matches the target coordinates."""
         updated_map = await self.get_map()
-        if updated_map["robot"] == {"x": x, "y": y}:
+        if updated_map.get("robot") == {"x": x, "y": y}:
             logger.debug(f"Robot successfully moved to ({x}, {y})")
             return {"message": f"Moved to ({x}, {y})"}
         raise RobotConnectionError(

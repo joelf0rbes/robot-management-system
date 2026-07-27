@@ -273,7 +273,7 @@ async def validate_coordinates(x: int, y: int) -> None:
 
 async def check_obstacles(x: int, y: int, map_data: dict, role: str) -> None:
     """Check if the target coordinates are blocked by obstacles."""
-    if {"x": x, "y": y} in map_data["obstacles"]:
+    if {"x": x, "y": y} in map_data.get("obstacles", []):
         log_event(
             user_role=role,
             action="move_blocked",
