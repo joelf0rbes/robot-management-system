@@ -1,85 +1,53 @@
-# Ground Control Station — CMP9134 Starter Scaffold
+# Robot Management System - Ground Control Station
+## Overview
+This repository demonstrates my ability to apply advanced software engineering principles through designing and developing a web interface for a remote autonomous unit, as part of my Software Engineering module.
 
-This repository provides a **starter scaffold** for the CMP9134 assessment.
-It gives you a working Docker Compose stack and a VS Code Dev Container so you
-can focus on implementing the required functionality rather than configuring
-infrastructure.
+I was provided with a virtual robot simulation, distributed as a self-contained Docker container exposing a REST API, and built a full-stack application on top that acts as a Ground Control Station: authenticating users, issuing move/reset command and persisting a complete audit trail of every action taken.
 
-> **This is not a solution.** The backend contains only stub code. You must
-> implement authentication, robot control endpoints, mission logging, and the
-> frontend dashboard yourself.
+Software engineering best practices are demonstrated throughout: containerisation with Docker, a CI/CD pipeline via GitHub Actions that lints and tests every change before merge, a disciplined feature-branch Git workflow, and a Trello board for task tracking.
 
-## What is provided
+- CI/CD: https://github.com/joelf0rbes/robot-management-system/actions
+- Task Board: https://trello.com/b/KbHRd7wv/robot-management-system-ground-control-station
 
-| Component | What you get |
-|-----------|-------------|
-| Virtual Robot API | Pre-built simulator image — do not modify |
-| FastAPI backend | Minimal scaffold with a `/health` endpoint and a basic `RobotClient` |
-| Nginx frontend | Static file server with `/api/` proxy pre-configured |
-| Docker Compose | Full stack orchestration (robot + backend + frontend) |
-| Dev Container | VS Code environment with the stack running automatically |
+## Features
+- Visual Dashboard - live robot telemetry, a rendered 2D map showing the robot's position, and controls to move and reset the robot.
+- Role-Based Access Control - ardcoded token-based authentication distinguishing Commander (full control) from Viewer (read-only) permissions, enforced per-endpoint.
+- Mission/Audit Logging - Every command is written to a SQLite database that persists across container restarts, so the system can be reviewed for accountability.
+- Resilient error handling - the robot client retries with exponential backoff on transient network failures, and the dashboard shows a visual "reconnecting" indicator when the simulated connection is dropping or unstable.
 
-## Quick Start
+## Tools & Technologies
+| Category          | Technology                     |
+| ----------------- | ------------------------------ |
+| Backend           | Python, FastAPI, httpx         |
+| Frontend          | HTML, CSS, vanilla JavaScript  |
+| Persistence       | SQLite                         |
+| Containerisation  | Docker, Docker Compose         |
+| CI/CD             | GitHub Actions                 |
+| Testing           | pytest, pytest-cov, flake8     |
+| Tooling           | Visual Studio Code, Trello     |
 
+## Dashboard Screenshot
+<img width="452" height="228" alt="image" src="https://github.com/user-attachments/assets/6f783b3a-def7-4ce3-986b-df58f77749b9" />
+
+## Getting Started
+ 
 ```bash
-# 1. Fork / clone this repository
-
-# 2. Start the full stack
+# Clone the repository
+git clone https://github.com/joelf0rbes/robot-management-system.git
+cd robot-management-system
+ 
+# Build and start the full stack
 docker compose up --build
-
-# 3. Open the dashboard (currently a placeholder)
+ 
+# Open the dashboard
 open http://localhost:8080
 ```
-
-Default port: **8080**. Change via `GCS_PORT` in `.env`.
-
-## Architecture
-
-```
-Browser → Nginx (frontend) → FastAPI (backend) → Robot API
-```
-
-The database service is **not active** by default. A commented-out PostgreSQL
-example is included in `docker-compose.yml` — uncomment and adapt it if your
-implementation requires persistent storage.
-
-## Development (recommended)
-
-Open the repository in VS Code with the **Dev Containers** extension, then
-choose **"Reopen in Container"**. This starts the robot API and backend
-automatically with hot-reload enabled.
-
+ 
+Default port is **8080** (override with `GCS_PORT` in a `.env` file). Interactive API docs are available at `http://localhost:8000/docs` while the backend is running.
+ 
+### Running the tests
+ 
 ```bash
-# Run the backend with hot reload (inside devcontainer)
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+pytest tests --cov=main --cov-report=term-missing
 ```
 
-The interactive API docs are available at http://localhost:8000/docs while
-the backend is running.
-
-## What you need to implement
-
-Suggested areas (see the assessment brief for full requirements):
-
-- **Authentication** — e.g. JWT tokens, user registration/login
-- **Robot control endpoints** — move, reset, status, sensor data
-- **Mission logging** — record commands and outcomes (consider a database)
-- **WebSocket telemetry** — proxy the robot's real-time stream to the browser
-- **Frontend dashboard** — maps, controls, status display
-
-## Project Structure
-
-```
-├── backend/
-│   ├── Dockerfile          # Multi-stage: base / development / production
-│   ├── main.py             # FastAPI stub — add your routes here
-│   ├── robot_client.py     # Basic robot HTTP client — extend as needed
-│   └── requirements.txt    # fastapi, uvicorn, httpx — add your dependencies
-├── frontend/
-│   ├── Dockerfile          # nginx serving static files
-│   ├── nginx.conf          # Proxies /api/ and /ws/ to the backend
-│   └── public/             # HTML/JS placeholder — replace with your dashboard
-├── .devcontainer/          # VS Code Dev Container configuration
-├── docker-compose.yml      # Stack orchestration (database section commented out)
-└── docs/report.md          # Assessment report template
-```
